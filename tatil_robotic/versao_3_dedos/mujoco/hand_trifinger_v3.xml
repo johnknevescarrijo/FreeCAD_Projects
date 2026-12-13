@@ -1,0 +1,218 @@
+<mujoco model="Garra_TriFinger_ODRI_V3_System">
+    <compiler angle="radian" coordinate="local" meshdir="../stl" autolimits="true"/>
+
+    <option gravity="0 0 -9.81" integrator="implicitfast" timestep="0.002">
+        <flag contact="enable" energy="enable"/>
+    </option>
+
+    <visual>
+        <headlight ambient="0.42 0.44 0.48" diffuse="0.82 0.84 0.88" specular="0.25 0.25 0.25"/>
+        <global fovy="42" elevation="-24" azimuth="135" offwidth="1280" offheight="960"/>
+    </visual>
+
+    <default>
+        <!-- Geometrias visuais reais vindas do FreeCAD (STL em mm -> escala 0.001 m) -->
+        <default class="visual_mesh">
+            <geom type="mesh" contype="0" conaffinity="0" group="1" density="0"/>
+        </default>
+        <!-- Geometrias físicas de colisão calibradas -->
+        <default class="col_link">
+            <geom type="capsule" contype="1" conaffinity="1" group="3" density="1250" rgba="0.2 0.5 0.8 0.0" friction="1.2 0.02 0.001"/>
+        </default>
+        <default class="col_pad_tpu">
+            <geom type="sphere" contype="1" conaffinity="1" group="3" density="1200" rgba="0.12 0.85 0.40 0.25" friction="2.4 0.06 0.005" solimp="0.95 0.99 0.001" solref="0.004 1"/>
+        </default>
+        <default class="junta_servo_td8120mg">
+            <!-- Eixo (0, -1, 0): ângulo positivo flexiona o dedo em direção ao centro da arena -->
+            <joint type="hinge" axis="0 -1 0" limited="true" range="0.60 1.85" damping="0.18" armature="0.006"/>
+        </default>
+        <default class="sensor_tatil_site">
+            <site type="sphere" size="0.0135" rgba="0.95 0.15 0.20 0.35"/>
+        </default>
+    </default>
+
+    <asset>
+        <texture type="skybox" builtin="gradient" rgb1="0.14 0.16 0.20" rgb2="0.06 0.07 0.09" width="512" height="512"/>
+        <texture name="tex_chao" type="2d" builtin="checker" rgb1="0.22 0.24 0.28" rgb2="0.16 0.18 0.22" width="512" height="512"/>
+        <material name="mat_chao"     texture="tex_chao" texrepeat="6 6" reflectance="0.12"/>
+        <material name="mat_arena"    rgba="0.86 0.88 0.90 1.0" reflectance="0.15" specular="0.4" shininess="0.6"/>
+        <material name="mat_pedestal" rgba="0.22 0.24 0.28 1.0" specular="0.3" shininess="0.5"/>
+        <material name="mat_turret"   rgba="0.18 0.22 0.26 1.0" specular="0.3" shininess="0.5"/>
+        <material name="mat_boom"     rgba="0.16 0.48 0.82 1.0" specular="0.3" shininess="0.5"/>
+        <material name="mat_chassi"   rgba="0.18 0.20 0.24 1.0" specular="0.3" shininess="0.5"/>
+        <material name="mat_upper"    rgba="0.16 0.48 0.82 1.0" specular="0.3" shininess="0.5"/>
+        <material name="mat_lower"    rgba="0.82 0.85 0.88 1.0" specular="0.3" shininess="0.5"/>
+        <material name="mat_tpu"      rgba="0.12 0.82 0.38 1.0" specular="0.1" shininess="0.2"/>
+        <material name="mat_servo"    rgba="0.10 0.11 0.13 1.0" specular="0.4" shininess="0.6"/>
+        <material name="mat_objeto"   rgba="0.96 0.44 0.12 1.0" specular="0.3" shininess="0.5"/>
+
+        <!-- Malhas STL exportadas do FreeCAD V3 (escala 0.001 = mm para metros) -->
+        <mesh name="mesh_chassi"            file="chassi_base_trifinger_petg.stl" scale="0.001 0.001 0.001"/>
+        <mesh name="mesh_upper"             file="upper_link_petg.stl"            scale="0.001 0.001 0.001"/>
+        <mesh name="mesh_lower"             file="lower_link_petg.stl"            scale="0.001 0.001 0.001"/>
+        <mesh name="mesh_pad"               file="pad_tatil_tpu.stl"              scale="0.001 0.001 0.001"/>
+        <mesh name="mesh_servo"             file="servo_td8120mg_ref.stl"         scale="0.001 0.001 0.001"/>
+        <mesh name="arena_concava_mesh"     file="arena_concava_petg.stl"         scale="0.001 0.001 0.001"/>
+        <mesh name="arm_base_pedestal_mesh" file="arm_base_pedestal_petg.stl"     scale="0.001 0.001 0.001"/>
+        <mesh name="arm_turret_yaw_mesh"    file="arm_turret_yaw_petg.stl"        scale="0.001 0.001 0.001"/>
+        <mesh name="arm_boom_link_mesh"     file="arm_boom_link_petg.stl"         scale="0.001 0.001 0.001"/>
+        <mesh name="servo_ds3225_mesh"      file="servo_ds3225_ref.stl"           scale="0.001 0.001 0.001"/>
+    </asset>
+
+    <worldbody>
+        <light pos="0.3 -0.4 1.6" dir="-0.2 0.25 -1" directional="true" diffuse="0.85 0.85 0.85"/>
+        <light pos="-0.4 0.4 1.4" dir="0.25 -0.25 -1" directional="true" diffuse="0.45 0.48 0.55"/>
+        <geom name="chao" type="plane" size="1.5 1.5 0.1" material="mat_chao"/>
+
+        <!-- ================= ARENA CÔNCAVA AUTO-CENTRALIZADORA ================= -->
+        <body name="arena_concava" pos="0 0 0">
+            <!-- Visual completo da tigela côncava FreeCAD -->
+            <geom name="vis_arena" class="visual_mesh" mesh="arena_concava_mesh" material="mat_arena"/>
+            <!-- Platô central plano de captura (Z = 0.064m) -->
+            <geom name="arena_stage" type="cylinder" pos="0 0 0.032" size="0.045 0.032" material="mat_arena" friction="1.2 0.02 0.005" contype="1" conaffinity="1"/>
+            <!-- Rampa cônica auto-centralizadora (12 placas inclinadas em anel direcionando para o centro) -->
+            <geom name="col_ramp_0"  type="box" pos="0.0730 0.0000 0.0780"  size="0.0340 0.0201 0.0050" xyaxes="0.91137 0.00000 0.41159 -0.00000 1.00000 0.00000"  friction="1.2 0.02 0.005" density="1200" contype="2" conaffinity="2" group="3"/>
+            <geom name="col_ramp_1"  type="box" pos="0.0632 0.0365 0.0780"  size="0.0340 0.0201 0.0050" xyaxes="0.78927 0.45569 0.41159 -0.50000 0.86603 0.00000"  friction="1.2 0.02 0.005" density="1200" contype="2" conaffinity="2" group="3"/>
+            <geom name="col_ramp_2"  type="box" pos="0.0365 0.0632 0.0780"  size="0.0340 0.0201 0.0050" xyaxes="0.45569 0.78927 0.41159 -0.86603 0.50000 0.00000"  friction="1.2 0.02 0.005" density="1200" contype="2" conaffinity="2" group="3"/>
+            <geom name="col_ramp_3"  type="box" pos="0.0000 0.0730 0.0780"  size="0.0340 0.0201 0.0050" xyaxes="0.00000 0.91137 0.41159 -1.00000 0.00000 0.00000"  friction="1.2 0.02 0.005" density="1200" contype="2" conaffinity="2" group="3"/>
+            <geom name="col_ramp_4"  type="box" pos="-0.0365 0.0632 0.0780" size="0.0340 0.0201 0.0050" xyaxes="-0.45569 0.78927 0.41159 -0.86603 -0.50000 0.00000" friction="1.2 0.02 0.005" density="1200" contype="2" conaffinity="2" group="3"/>
+            <geom name="col_ramp_5"  type="box" pos="-0.0632 0.0365 0.0780" size="0.0340 0.0201 0.0050" xyaxes="-0.78927 0.45569 0.41159 -0.50000 -0.86603 0.00000" friction="1.2 0.02 0.005" density="1200" contype="2" conaffinity="2" group="3"/>
+            <geom name="col_ramp_6"  type="box" pos="-0.0730 0.0000 0.0780" size="0.0340 0.0201 0.0050" xyaxes="-0.91137 0.00000 0.41159 -0.00000 -1.00000 0.00000" friction="1.2 0.02 0.005" density="1200" contype="2" conaffinity="2" group="3"/>
+            <geom name="col_ramp_7"  type="box" pos="-0.0632 -0.0365 0.0780" size="0.0340 0.0201 0.0050" xyaxes="-0.78927 -0.45569 0.41159 0.50000 -0.86603 0.00000" friction="1.2 0.02 0.005" density="1200" contype="2" conaffinity="2" group="3"/>
+            <geom name="col_ramp_8"  type="box" pos="-0.0365 -0.0632 0.0780" size="0.0340 0.0201 0.0050" xyaxes="-0.45569 -0.78927 0.41159 0.86603 -0.50000 0.00000" friction="1.2 0.02 0.005" density="1200" contype="2" conaffinity="2" group="3"/>
+            <geom name="col_ramp_9"  type="box" pos="-0.0000 -0.0730 0.0780" size="0.0340 0.0201 0.0050" xyaxes="-0.00000 -0.91137 0.41159 1.00000 -0.00000 0.00000" friction="1.2 0.02 0.005" density="1200" contype="2" conaffinity="2" group="3"/>
+            <geom name="col_ramp_10" type="box" pos="0.0365 -0.0632 0.0780" size="0.0340 0.0201 0.0050" xyaxes="0.45569 -0.78927 0.41159 0.86603 0.50000 0.00000"  friction="1.2 0.02 0.005" density="1200" contype="2" conaffinity="2" group="3"/>
+            <geom name="col_ramp_11" type="box" pos="0.0632 -0.0365 0.0780" size="0.0340 0.0201 0.0050" xyaxes="0.78927 -0.45569 0.41159 0.50000 0.86603 0.00000"  friction="1.2 0.02 0.005" density="1200" contype="2" conaffinity="2" group="3"/>
+        </body>
+
+        <!-- Objeto de teste para manipulação tátil (Cilindro no platô central da arena) -->
+        <body name="objeto_alvo" pos="0 0 0.092">
+            <freejoint name="joint_objeto"/>
+            <geom name="geom_alvo" type="cylinder" size="0.025 0.028" density="280" material="mat_objeto" friction="2.0 0.03 0.002" contype="3" conaffinity="3"/>
+        </body>
+
+        <!-- ================= BRAÇO ROBÓTICO 2-DOF (DS3225 25kgf.cm) ================= -->
+        <body name="arm_base_pedestal" pos="-0.210 0 0">
+            <geom name="vis_pedestal" class="visual_mesh" mesh="arm_base_pedestal_mesh" material="mat_pedestal"/>
+            <geom name="vis_servo_yaw" class="visual_mesh" mesh="servo_ds3225_mesh" pos="0 0 0.1658" euler="1.5707963 0 0" material="mat_servo"/>
+            <geom name="col_pedestal" type="cylinder" pos="0 0 0.095" size="0.035 0.095" density="1250" contype="1" conaffinity="1"/>
+
+            <!-- Torre Giratória Yaw (Z = 190mm) -->
+            <body name="arm_turret_yaw" pos="0 0 0.190">
+                <joint name="j_arm_yaw" type="hinge" pos="0 0 0" axis="0 0 1" range="-1.5708 1.5708" damping="2.5" armature="0.015"/>
+                <inertial pos="0 0 0.030" mass="0.160" diaginertia="0.00015 0.00015 0.00012"/>
+                <geom name="vis_turret" class="visual_mesh" mesh="arm_turret_yaw_mesh" material="mat_turret"/>
+                <geom name="vis_servo_pitch" class="visual_mesh" mesh="servo_ds3225_mesh" pos="0 0 0.052" material="mat_servo"/>
+
+                <!-- Elo Boom do Braço (Junta Pitch em Z = 52mm da torre = 242mm do mundo) -->
+                <body name="arm_boom_link" pos="0 0 0.052">
+                    <joint name="j_arm_pitch" type="hinge" pos="0 0 0" axis="0 1 0" range="-0.65 0.35" damping="4.0" armature="0.025"/>
+                    <inertial pos="0.105 0 0.012" mass="0.140" diaginertia="0.00010 0.00065 0.00065"/>
+                    <geom name="vis_boom" class="visual_mesh" mesh="arm_boom_link_mesh" material="mat_boom"/>
+                    <geom name="col_boom" class="col_link" fromto="0 0 0.012 0.200 0 0.012" size="0.020"/>
+
+                    <!-- ================= GARRA TRIFINGER V3 (Acoplada no Flange em X=210mm) ================= -->
+                    <body name="trifinger_base" pos="0.210 0 0" euler="3.14159265 0 0">
+                        <inertial pos="0 0 0.015" mass="0.300" diaginertia="0.00035 0.00035 0.00050"/>
+                        <geom name="vis_chassi" class="visual_mesh" mesh="mesh_chassi" material="mat_chassi"/>
+
+                        <!-- ================= DEDO 0 (Ângulo 0°) ================= -->
+                        <body name="d0_mount" pos="0.068 0.0 0.022" euler="0 0 0">
+                            <geom name="vis_d0_servo_mcp" class="visual_mesh" mesh="mesh_servo" material="mat_servo"/>
+                            <body name="d0_upper" pos="0 0 0">
+                                <joint name="j_d0_mcp" class="junta_servo_td8120mg"/>
+                                <geom name="vis_d0_upper" class="visual_mesh" mesh="mesh_upper" material="mat_upper"/>
+                                <geom name="col_d0_upper" class="col_link" fromto="0 0 0 0.080 0 0" size="0.013"/>
+                                <geom name="vis_d0_servo_pip" class="visual_mesh" mesh="mesh_servo" pos="0.080 0 0" material="mat_servo"/>
+
+                                <body name="d0_lower" pos="0.080 0 0">
+                                    <joint name="j_d0_pip" class="junta_servo_td8120mg" range="0.45 1.65"/>
+                                    <geom name="vis_d0_lower" class="visual_mesh" mesh="mesh_lower" material="mat_lower"/>
+                                    <geom name="vis_d0_pad"   class="visual_mesh" mesh="mesh_pad"   material="mat_tpu"/>
+                                    <geom name="col_d0_lower" class="col_link" fromto="0 0 0 0.065 0 0" size="0.009"/>
+                                    <geom name="pad_d0"       class="col_pad_tpu" pos="0.074 0 -0.001" size="0.0115"/>
+                                    <site name="touch_d0"     class="sensor_tatil_site" pos="0.074 0 -0.001"/>
+                                </body>
+                            </body>
+                        </body>
+
+                        <!-- ================= DEDO 120 (Ângulo 120° = 2.094395 rad) ================= -->
+                        <body name="d120_mount" pos="-0.034 0.05889 0.022" euler="0 0 2.094395">
+                            <geom name="vis_d120_servo_mcp" class="visual_mesh" mesh="mesh_servo" material="mat_servo"/>
+                            <body name="d120_upper" pos="0 0 0">
+                                <joint name="j_d120_mcp" class="junta_servo_td8120mg"/>
+                                <geom name="vis_d120_upper" class="visual_mesh" mesh="mesh_upper" material="mat_upper"/>
+                                <geom name="col_d120_upper" class="col_link" fromto="0 0 0 0.080 0 0" size="0.013"/>
+                                <geom name="vis_d120_servo_pip" class="visual_mesh" mesh="mesh_servo" pos="0.080 0 0" material="mat_servo"/>
+
+                                <body name="d120_lower" pos="0.080 0 0">
+                                    <joint name="j_d120_pip" class="junta_servo_td8120mg" range="0.45 1.65"/>
+                                    <geom name="vis_d120_lower" class="visual_mesh" mesh="mesh_lower" material="mat_lower"/>
+                                    <geom name="vis_d120_pad"   class="visual_mesh" mesh="mesh_pad"   material="mat_tpu"/>
+                                    <geom name="col_d120_lower" class="col_link" fromto="0 0 0 0.065 0 0" size="0.009"/>
+                                    <geom name="pad_d120"       class="col_pad_tpu" pos="0.074 0 -0.001" size="0.0115"/>
+                                    <site name="touch_d120"     class="sensor_tatil_site" pos="0.074 0 -0.001"/>
+                                </body>
+                            </body>
+                        </body>
+
+                        <!-- ================= DEDO 240 (Ângulo 240° = 4.188790 rad) ================= -->
+                        <body name="d240_mount" pos="-0.034 -0.05889 0.022" euler="0 0 4.188790">
+                            <geom name="vis_d240_servo_mcp" class="visual_mesh" mesh="mesh_servo" material="mat_servo"/>
+                            <body name="d240_upper" pos="0 0 0">
+                                <joint name="j_d240_mcp" class="junta_servo_td8120mg"/>
+                                <geom name="vis_d240_upper" class="visual_mesh" mesh="mesh_upper" material="mat_upper"/>
+                                <geom name="col_d240_upper" class="col_link" fromto="0 0 0 0.080 0 0" size="0.013"/>
+                                <geom name="vis_d240_servo_pip" class="visual_mesh" mesh="mesh_servo" pos="0.080 0 0" material="mat_servo"/>
+
+                                <body name="d240_lower" pos="0.080 0 0">
+                                    <joint name="j_d240_pip" class="junta_servo_td8120mg" range="0.45 1.65"/>
+                                    <geom name="vis_d240_lower" class="visual_mesh" mesh="mesh_lower" material="mat_lower"/>
+                                    <geom name="vis_d240_pad"   class="visual_mesh" mesh="mesh_pad"   material="mat_tpu"/>
+                                    <geom name="col_d240_lower" class="col_link" fromto="0 0 0 0.065 0 0" size="0.009"/>
+                                    <geom name="pad_d240"       class="col_pad_tpu" pos="0.074 0 -0.001" size="0.0115"/>
+                                    <site name="touch_d240"     class="sensor_tatil_site" pos="0.074 0 -0.001"/>
+                                </body>
+                            </body>
+                        </body>
+
+                    </body>
+                </body>
+            </body>
+        </body>
+    </worldbody>
+
+    <!-- Atuadores Calibrados (Servos Digitais DS3225 25kgf.cm + Servos TD-8120MG 20kgf.cm) -->
+    <actuator>
+        <!-- Atuadores do Braço Robótico 2-DOF -->
+        <position name="act_arm_yaw"   joint="j_arm_yaw"   kp="120" kv="12" ctrlrange="-1.5708 1.5708" forcerange="-2.8 2.8"/>
+        <position name="act_arm_pitch" joint="j_arm_pitch" kp="240" kv="24" ctrlrange="-0.65 0.35"   forcerange="-3.0 3.0"/>
+
+        <!-- 6 Atuadores dos Dedos (TriFinger V3) -->
+        <position name="act_d0_mcp"   joint="j_d0_mcp"   kp="85" kv="6.5" ctrlrange="0.60 1.85" forcerange="-2.0 2.0"/>
+        <position name="act_d0_pip"   joint="j_d0_pip"   kp="75" kv="5.5" ctrlrange="0.45 1.65" forcerange="-2.0 2.0"/>
+
+        <position name="act_d120_mcp" joint="j_d120_mcp" kp="85" kv="6.5" ctrlrange="0.60 1.85" forcerange="-2.0 2.0"/>
+        <position name="act_d120_pip" joint="j_d120_pip" kp="75" kv="5.5" ctrlrange="0.45 1.65" forcerange="-2.0 2.0"/>
+
+        <position name="act_d240_mcp" joint="j_d240_mcp" kp="85" kv="6.5" ctrlrange="0.60 1.85" forcerange="-2.0 2.0"/>
+        <position name="act_d240_pip" joint="j_d240_pip" kp="75" kv="5.5" ctrlrange="0.45 1.65" forcerange="-2.0 2.0"/>
+    </actuator>
+
+    <!-- Sensores de Força Normal Tátil (FSR / RP-C7.6) e Sensores do Braço 2-DOF -->
+    <sensor>
+        <!-- Sensores Táteis das Cúpulas TPU -->
+        <touch name="sensor_touch_d0"   site="touch_d0"/>
+        <touch name="sensor_touch_d120" site="touch_d120"/>
+        <touch name="sensor_touch_d240" site="touch_d240"/>
+
+        <!-- Telemetria do Braço 2-DOF -->
+        <jointpos name="sensor_arm_yaw_pos" joint="j_arm_yaw"/>
+        <jointvel name="sensor_arm_yaw_vel" joint="j_arm_yaw"/>
+        <jointactuatorfrc name="sensor_arm_yaw_frc" joint="j_arm_yaw"/>
+
+        <jointpos name="sensor_arm_pitch_pos" joint="j_arm_pitch"/>
+        <jointvel name="sensor_arm_pitch_vel" joint="j_arm_pitch"/>
+        <jointactuatorfrc name="sensor_arm_pitch_frc" joint="j_arm_pitch"/>
+    </sensor>
+</mujoco>
